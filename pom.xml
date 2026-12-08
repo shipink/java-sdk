@@ -13,6 +13,13 @@
   <description>Java client for the Shipink API: orders, rates, shipments and labels, tracking, warehouses and carriers.</description>
   <url>https://docs.shipink.io/api</url>
 
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+
   <properties>
     <maven.compiler.release>11</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

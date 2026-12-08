@@ -191,3 +191,7 @@ mvn test
 ```
 
 The tests run against a local HTTP server that plays Shipink. They make no calls to Shipink.
+
+## License
+
+[MIT](LICENSE)
