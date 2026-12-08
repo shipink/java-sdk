@@ -178,6 +178,48 @@ class ShipinkTest {
     }
 
     @Test
+    void aLoginServiceThatIsDownIsNotAnAuthError() {
+        Shipink shipink = api(always(200, ONE_ORDER)).client();
+        api.token = call -> answer(503, "<html>Service Unavailable</html>");
+
+        ShipinkApiException error = assertThrows(ShipinkApiException.class, () -> shipink.orders().get("a"));
+
+        assertFalse(error instanceof ShipinkAuthException);
+        assertEquals(503, error.getStatus());
+    }
+
+    @Test
+    void aFailingRefreshIsNotMistakenForAnExpiredOne() {
+        Shipink shipink = api(always(200, ONE_ORDER)).client();
+        shipink.orders().get("a");
+
+        api.token = call -> answer(502, "");
+        api.now += 2 * 3600 * 1000L;
+        ShipinkApiException error = assertThrows(ShipinkApiException.class, () -> shipink.orders().get("b"));
+        assertEquals(502, error.getStatus());
+        assertEquals(2, api.tokenCalls().size()); // login, failed refresh; no second login
+
+        // The refresh token is still good once the service is back.
+        api.token = null;
+        shipink.orders().get("c");
+        assertEquals("{\"refresh_token\":\"refresh-1\"}", api.tokenCalls().get(2).body);
+    }
+
+    @Test
+    void aRejectedRefreshTokenIsNotOfferedAgain() {
+        Shipink shipink = api(always(200, ONE_ORDER)).client();
+        shipink.orders().get("a");
+
+        api.token = call -> answer(401, "{\"error\":\"invalid_grant\"}");
+        api.now += 2 * 3600 * 1000L;
+        assertThrows(ShipinkAuthException.class, () -> shipink.orders().get("b"));
+        assertThrows(ShipinkAuthException.class, () -> shipink.orders().get("c"));
+
+        assertEquals(4, api.tokenCalls().size()); // login; refresh + login; login only
+        assertTrue(api.tokenCalls().get(3).body.contains("password"));
+    }
+
+    @Test
     void aTokenWithoutALifetimeIsStillRenewed() {
         Shipink shipink = api(always(200, ONE_ORDER)).client();
         api.token = call -> answer(200, "{\"data\":{\"access_token\":\"wrapped\"}}");

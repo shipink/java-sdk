@@ -355,8 +355,9 @@ final class Transport {
             if (current.refresh != null) {
                 try {
                     body = requestToken(Collections.singletonMap("refresh_token", current.refresh));
-                } catch (ShipinkApiException e) {
+                } catch (ShipinkAuthException e) {
                     body = null; // the refresh token expired too: full login
+                    token = new Token(null, null, 0); // and do not offer it again
                 }
             }
             if (body == null) {
@@ -417,14 +418,17 @@ final class Transport {
 
         // /token speaks OAuth: {"error": "invalid_grant", "error_description": "..."}.
         JsonNode meta = body.path("meta");
-        throw new ShipinkAuthException(
-                raw.status,
-                first(text(body.path("error")), text(meta.path("code"))),
-                first(
-                        text(body.path("error_description")),
-                        text(meta.path("message")),
-                        "Shipink login failed with HTTP " + raw.status + "."),
-                snippet(raw.body));
+        String code = first(text(body.path("error")), text(meta.path("code")));
+        String message = first(
+                text(body.path("error_description")),
+                text(meta.path("message")),
+                text(body.path("message")),
+                "Shipink login failed with HTTP " + raw.status + ".");
+        // Only these say the credentials were turned down. A 5xx or 429 says nothing about them.
+        if (raw.status == 400 || raw.status == 401 || raw.status == 403) {
+            throw new ShipinkAuthException(raw.status, code, message, snippet(raw.body));
+        }
+        throw new ShipinkApiException(raw.status, code, message, null, snippet(raw.body));
     }
 
     // ─── Small helpers ──────────────────────────────────────────────────────
