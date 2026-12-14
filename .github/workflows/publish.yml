@@ -20,7 +20,7 @@ jobs:
           server-username: MAVEN_CENTRAL_USERNAME
           server-password: MAVEN_CENTRAL_PASSWORD
       - name: Check tag matches pom.xml version
-        run: test "v$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)" = "$GITHUB_REF_NAME"
+        run: test "v$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').getroot().findtext('{http://maven.apache.org/POM/4.0.0}version'))")" = "$GITHUB_REF_NAME"
       # Tests run without any secrets in the environment.
       - run: mvn -B verify
       # Builds sources/javadoc jars, signs and uploads to Central.
