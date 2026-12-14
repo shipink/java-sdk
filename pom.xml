@@ -89,7 +89,9 @@
   </build>
 
   <profiles>
-    <!-- mvn -Prelease package: also builds the sources and javadoc jars Maven Central asks for. -->
+    <!-- mvn -Prelease package: also builds the sources and javadoc jars Maven Central asks for.
+         mvn -Prelease deploy: signs (MAVEN_GPG_KEY, MAVEN_GPG_PASSPHRASE) and publishes to Maven Central
+         (server id "central" in settings.xml). Add -Dgpg.skip to build without signing. -->
     <profile>
       <id>release</id>
       <build>
@@ -123,6 +125,34 @@
                 </goals>
               </execution>
             </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <configuration>
+              <signer>bc</signer>
+            </configuration>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>validated</waitUntil>
+            </configuration>
           </plugin>
         </plugins>
       </build>
